@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { App, ConfigProvider } from "antd";
-
+import AuthSessionProvider from "@/components/auth/auth-session-provider";
 import WarehouseBrandingProvider from "@/components/dashboard/warehouse-branding-provider";
 import {
   getWarehouseInfoForLayout,
@@ -89,29 +89,31 @@ export default async function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning>
       <body suppressHydrationWarning className="bg-slate-50 text-slate-900">
-        <AntdRegistry>
-          <ConfigProvider
-            theme={{
-              token: {
-                colorPrimary: "#2563eb",
-                borderRadius: 10,
-                fontFamily:
-                  "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
-              },
-              components: {
-                Button: { controlHeight: 40 },
-                Input: { controlHeight: 40 },
-                Select: { controlHeight: 40 },
-              },
-            }}
-          >
-            <App>
-              <WarehouseBrandingProvider siteName={siteName}>
-                {children}
-              </WarehouseBrandingProvider>
-            </App>
-          </ConfigProvider>
-        </AntdRegistry>
+        <AuthSessionProvider>
+          <AntdRegistry>
+            <ConfigProvider
+              theme={{
+                token: {
+                  colorPrimary: "#2563eb",
+                  borderRadius: 10,
+                  fontFamily:
+                    "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+                },
+                components: {
+                  Button: { controlHeight: 40 },
+                  Input: { controlHeight: 40 },
+                  Select: { controlHeight: 40 },
+                },
+              }}
+            >
+              <App>
+                <WarehouseBrandingProvider siteName={siteName}>
+                  {children}
+                </WarehouseBrandingProvider>
+              </App>
+            </ConfigProvider>
+          </AntdRegistry>
+        </AuthSessionProvider>
       </body>
     </html>
   );

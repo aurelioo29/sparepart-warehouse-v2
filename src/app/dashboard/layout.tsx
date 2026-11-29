@@ -1,92 +1,71 @@
+import type { ReactNode } from "react";
+
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
 
+import { getEffectiveUserPermissions } from "@/lib/auth/permissions";
+
 type DashboardRootLayoutProps = {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 export default async function DashboardRootLayout({
   children,
 }: DashboardRootLayoutProps) {
+  /**
+   * Ambil session dari Auth.js.
+   *
+   * Jika JWT sudah expired, auth() akan mengembalikan null
+   * dan pengguna diarahkan kembali ke halaman login.
+   */
   const session = await auth();
 
-  if (!session?.user) {
-    redirect("/login");
-  }
-
-  if (!session.user.email) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
 
   /**
-   * Ambil user beserta Role + Permissions
+   * Ambil user, role permission, dan custom permission
    * langsung dari database.
-   */
-  const currentUser = await prisma.user.findUnique({
-    where: {
-      email: session.user.email,
-    },
-
-    select: {
-      id: true,
-      fullName: true,
-      isActive: true,
-
-      role: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          isActive: true,
-
-          rolePermissions: {
-            select: {
-              permission: {
-                select: {
-                  key: true,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  /**
-   * User tidak ditemukan / sudah dinonaktifkan.
-   */
-  if (!currentUser || !currentUser.isActive) {
-    redirect("/login");
-  }
-
-  /**
-   * User tidak punya role atau role sudah dinonaktifkan.
-   */
-  if (!currentUser.role || !currentUser.role.isActive) {
-    redirect("/login");
-  }
-
-  /**
-   * Convert:
    *
-   * RolePermission[]
-   *
-   * menjadi:
-   *
-   * [
-   *   "dashboard.view",
-   *   "customers.view",
-   *   "sales.view",
-   * ]
+   * Custom permission:
+   * - ALLOW: menambahkan permission
+   * - DENY: menghapus permission
    */
-  const permissions = currentUser.role.rolePermissions.map(
-    (rolePermission) => rolePermission.permission.key,
+  const { user: currentUser, permissions } = await getEffectiveUserPermissions(
+    session.user.id,
   );
+
+  /**
+   * User sudah dihapus atau tidak ditemukan.
+   */
+  if (!currentUser) {
+    redirect("/login");
+  }
+
+  /**
+   * User sudah dinonaktifkan.
+   */
+  if (!currentUser.isActive) {
+    redirect("/login");
+  }
+
+  /**
+   * User tidak memiliki role.
+   */
+  if (!currentUser.role) {
+    redirect("/login");
+  }
+
+  /**
+   * Role user sudah dinonaktifkan.
+   */
+  if (!currentUser.role.isActive) {
+    redirect("/login");
+  }
 
   return (
     <DashboardLayout
