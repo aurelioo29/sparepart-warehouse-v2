@@ -7,13 +7,17 @@ import { pdf } from "@react-pdf/renderer";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/api-response";
 import { requirePermission } from "@/lib/auth/permissions";
+
 import SaleInvoicePdf from "@/components/invoices/pdf/sale-invoice-pdf";
+import SaleInvoiceSmallPdf from "@/components/invoices/pdf/sale-invoice-small-pdf";
 
 type RouteContext = {
   params: Promise<{
     id: string;
   }>;
 };
+
+type PaperSize = "large" | "small";
 
 type WarehouseInfoForPdf = {
   storeName?: string | null;
@@ -45,6 +49,7 @@ type InvoiceSaleForPdf = {
   totalAmount: string | number;
   paidAmount: string | number;
   notes?: string | null;
+
   customer?: {
     name?: string | null;
     customerType?: string | null;
@@ -52,13 +57,16 @@ type InvoiceSaleForPdf = {
     email?: string | null;
     address?: string | null;
   } | null;
+
   salesman?: {
     name?: string | null;
   } | null;
+
   createdBy?: {
     fullName?: string | null;
     username?: string | null;
   } | null;
+
   items: {
     id: string;
     quantity: number;
@@ -69,17 +77,21 @@ type InvoiceSaleForPdf = {
     additionalDiscountPercent2: string | number;
     discountAmount: string | number;
     totalPrice: string | number;
+
     product: {
       sku: string;
       name: string;
+
       category?: {
         name?: string | null;
       } | null;
+
       unit: {
         shortName: string;
       };
     };
   }[];
+
   payments: {
     id: string;
     paymentDate: Date | string;
@@ -96,11 +108,17 @@ function safeFilename(value: string) {
 }
 
 function decimalToNumber(value: unknown) {
-  if (value === null || value === undefined) return 0;
+  if (value === null || value === undefined) {
+    return 0;
+  }
 
-  if (typeof value === "number") return value;
+  if (typeof value === "number") {
+    return value;
+  }
 
-  if (typeof value === "string") return Number(value || 0);
+  if (typeof value === "string") {
+    return Number(value || 0);
+  }
 
   if (
     typeof value === "object" &&
@@ -126,14 +144,21 @@ function decimalToNumber(value: unknown) {
 function getMimeTypeFromFilePath(filePath: string) {
   const extension = path.extname(filePath).toLowerCase();
 
-  if (extension === ".jpg" || extension === ".jpeg") return "image/jpeg";
-  if (extension === ".webp") return "image/webp";
+  if (extension === ".jpg" || extension === ".jpeg") {
+    return "image/jpeg";
+  }
+
+  if (extension === ".webp") {
+    return "image/webp";
+  }
 
   return "image/png";
 }
 
 async function logoUrlToDataUri(logoUrl?: string | null) {
-  if (!logoUrl) return null;
+  if (!logoUrl) {
+    return null;
+  }
 
   if (logoUrl.startsWith("http://") || logoUrl.startsWith("https://")) {
     return logoUrl;
@@ -150,6 +175,7 @@ async function logoUrlToDataUri(logoUrl?: string | null) {
 
   if (!filePath) {
     console.warn(`Invoice logo file not found: ${logoUrl}`);
+
     return null;
   }
 
@@ -175,6 +201,7 @@ async function getWarehouseInfoForPdf(): Promise<WarehouseInfoForPdf> {
       province: true,
       postalCode: true,
       invoiceFooter: true,
+
       bankAccounts: {
         orderBy: {
           sortOrder: "asc",
@@ -194,6 +221,7 @@ async function getWarehouseInfoForPdf(): Promise<WarehouseInfoForPdf> {
   }
 
   const logoDataUri = await logoUrlToDataUri(warehouseInfo.logoUrl);
+
   const bankAccounts = await Promise.all(
     warehouseInfo.bankAccounts.map(async (account) => ({
       id: account.id,
@@ -229,6 +257,7 @@ function normalizeSaleForInvoice(sale: {
   totalAmount: unknown;
   paidAmount: unknown;
   notes: string | null;
+
   customer: {
     name: string;
     customerType: string;
@@ -236,13 +265,16 @@ function normalizeSaleForInvoice(sale: {
     email: string | null;
     address: string | null;
   } | null;
+
   salesman: {
     name: string;
   } | null;
+
   createdBy: {
     fullName: string | null;
     username: string | null;
   };
+
   items: {
     id: string;
     quantity: unknown;
@@ -253,17 +285,21 @@ function normalizeSaleForInvoice(sale: {
     additionalDiscountPercent2: unknown;
     discountAmount: unknown;
     totalPrice: unknown;
+
     product: {
       sku: string;
       name: string;
+
       category: {
         name: string;
       } | null;
+
       unit: {
         shortName: string;
       };
     };
   }[];
+
   payments: {
     id: string;
     paymentDate: Date;
@@ -312,22 +348,28 @@ function normalizeSaleForInvoice(sale: {
       unitPrice: decimalToNumber(item.unitPrice),
       discountPercent: decimalToNumber(item.discountPercent),
       discountQty: decimalToNumber(item.discountQty),
+
       additionalDiscountPercent: decimalToNumber(
         item.additionalDiscountPercent,
       ),
+
       additionalDiscountPercent2: decimalToNumber(
         item.additionalDiscountPercent2,
       ),
+
       discountAmount: decimalToNumber(item.discountAmount),
       totalPrice: decimalToNumber(item.totalPrice),
+
       product: {
         sku: item.product.sku,
         name: item.product.name,
+
         category: item.product.category
           ? {
               name: item.product.category.name,
             }
           : null,
+
         unit: {
           shortName: item.product.unit.shortName,
         },
@@ -343,7 +385,14 @@ function normalizeSaleForInvoice(sale: {
   };
 }
 
-export async function GET(_req: Request, context: RouteContext) {
+function getPaperSize(req: Request): PaperSize {
+  const requestUrl = new URL(req.url);
+  const paper = requestUrl.searchParams.get("paper");
+
+  return paper === "small" ? "small" : "large";
+}
+
+export async function GET(req: Request, context: RouteContext) {
   try {
     const auth = await requirePermission("sales.view");
 
@@ -355,12 +404,14 @@ export async function GET(_req: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
+    const paperSize = getPaperSize(req);
 
     const [sale, warehouseInfo] = await Promise.all([
       prisma.sale.findUnique({
         where: {
           id,
         },
+
         select: {
           id: true,
           invoiceNumber: true,
@@ -429,6 +480,7 @@ export async function GET(_req: Request, context: RouteContext) {
                 },
               },
             },
+
             orderBy: {
               createdAt: "asc",
             },
@@ -441,6 +493,7 @@ export async function GET(_req: Request, context: RouteContext) {
               amount: true,
               method: true,
             },
+
             orderBy: {
               paymentDate: "asc",
             },
@@ -458,17 +511,31 @@ export async function GET(_req: Request, context: RouteContext) {
       });
     }
 
-    // Gunakan urutan item langsung dari database (createdAt ASC),
-    // sama seperti urutan pada halaman detail dan urutan saat diinput.
+    /**
+     * Pertahankan urutan item dari database berdasarkan createdAt ASC.
+     * Jangan sorting ulang di komponen PDF.
+     */
     const invoiceSale = normalizeSaleForInvoice(sale);
 
-    const blob = await pdf(
-      <SaleInvoicePdf sale={invoiceSale} settings={warehouseInfo} />,
-    ).toBlob();
+    /**
+     * Format besar tetap memakai komponen PDF lama.
+     * Format kecil hanya digunakan saat paper=small.
+     */
+    const invoiceDocument =
+      paperSize === "small" ? (
+        <SaleInvoiceSmallPdf sale={invoiceSale} settings={warehouseInfo} />
+      ) : (
+        <SaleInvoicePdf sale={invoiceSale} settings={warehouseInfo} />
+      );
 
+    const blob = await pdf(invoiceDocument).toBlob();
     const arrayBuffer = await blob.arrayBuffer();
 
-    const filename = `invoice-${safeFilename(sale.invoiceNumber)}.pdf`;
+    const paperSuffix = paperSize === "small" ? "-kertas-kecil" : "";
+
+    const filename = `invoice-${safeFilename(
+      sale.invoiceNumber,
+    )}${paperSuffix}.pdf`;
 
     return new Response(arrayBuffer, {
       status: 200,

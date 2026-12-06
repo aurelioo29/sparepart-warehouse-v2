@@ -22,13 +22,14 @@ import {
   EditOutlined,
   EyeOutlined,
   PlusOutlined,
-  PrinterOutlined,
   ReloadOutlined,
   SearchOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { useRouter } from "next/navigation";
+
+import PrintInvoiceButton from "./print-invoice-button";
 
 const { RangePicker } = DatePicker;
 
@@ -61,21 +62,25 @@ type SaleItem = {
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
+
   customer?: {
     id: string;
     name: string;
     customerType: string;
   } | null;
+
   salesman?: {
     id: string;
     code: string;
     name: string;
   } | null;
+
   createdBy?: {
     id: string;
     fullName: string;
     username: string;
   } | null;
+
   _count?: {
     items: number;
     payments: number;
@@ -84,6 +89,7 @@ type SaleItem = {
 
 type SalesResponse = {
   items: SaleItem[];
+
   meta: {
     page: number;
     limit: number;
@@ -95,13 +101,36 @@ type SalesResponse = {
 };
 
 const columnOptions = [
-  { key: "invoice", label: "Invoice", disabled: true },
-  { key: "customer", label: "Customer" },
-  { key: "amount", label: "Amount" },
-  { key: "status", label: "Status" },
-  { key: "count", label: "Count" },
-  { key: "created", label: "Created" },
-  { key: "action", label: "Action", disabled: true },
+  {
+    key: "invoice",
+    label: "Invoice",
+    disabled: true,
+  },
+  {
+    key: "customer",
+    label: "Customer",
+  },
+  {
+    key: "amount",
+    label: "Amount",
+  },
+  {
+    key: "status",
+    label: "Status",
+  },
+  {
+    key: "count",
+    label: "Count",
+  },
+  {
+    key: "created",
+    label: "Created",
+  },
+  {
+    key: "action",
+    label: "Action",
+    disabled: true,
+  },
 ];
 
 const defaultVisibleColumns = columnOptions.map((item) => item.key);
@@ -121,16 +150,29 @@ function formatDate(value?: string | null) {
 }
 
 function getPaymentTag(value: string) {
-  if (value === "PAID") return <Tag color="green">PAID</Tag>;
-  if (value === "PARTIAL") return <Tag color="orange">PARTIAL</Tag>;
+  if (value === "PAID") {
+    return <Tag color="green">PAID</Tag>;
+  }
+
+  if (value === "PARTIAL") {
+    return <Tag color="orange">PARTIAL</Tag>;
+  }
 
   return <Tag color="red">UNPAID</Tag>;
 }
 
 function getStatusTag(value: string) {
-  if (value === "POSTED") return <Tag color="green">POSTED</Tag>;
-  if (value === "CANCELLED") return <Tag color="red">CANCELLED</Tag>;
-  if (value === "DRAFT") return <Tag color="gold">DRAFT</Tag>;
+  if (value === "POSTED") {
+    return <Tag color="green">POSTED</Tag>;
+  }
+
+  if (value === "CANCELLED") {
+    return <Tag color="red">CANCELLED</Tag>;
+  }
+
+  if (value === "DRAFT") {
+    return <Tag color="gold">DRAFT</Tag>;
+  }
 
   return <Tag>{value || "-"}</Tag>;
 }
@@ -143,7 +185,9 @@ function getPaymentPercent(record: SaleItem) {
   const totalAmount = Number(record.totalAmount || 0);
   const paidAmount = Number(record.paidAmount || 0);
 
-  if (!totalAmount || totalAmount <= 0) return 0;
+  if (!totalAmount || totalAmount <= 0) {
+    return 0;
+  }
 
   return Math.min(Math.round((paidAmount / totalAmount) * 100), 100);
 }
@@ -164,19 +208,53 @@ function buildSalesQuery(params: {
 }) {
   const query = new URLSearchParams();
 
-  if (params.page) query.set("page", String(params.page));
-  if (params.limit) query.set("limit", String(params.limit));
+  if (params.page) {
+    query.set("page", String(params.page));
+  }
 
-  if (params.search) query.set("search", params.search);
-  if (params.customerId) query.set("customerId", params.customerId);
-  if (params.salesmanId) query.set("salesmanId", params.salesmanId);
-  if (params.status) query.set("status", params.status);
-  if (params.paymentStatus) query.set("paymentStatus", params.paymentStatus);
-  if (params.dateFrom) query.set("dateFrom", params.dateFrom);
-  if (params.dateTo) query.set("dateTo", params.dateTo);
-  if (params.sortBy) query.set("sortBy", params.sortBy);
-  if (params.sortOrder) query.set("sortOrder", params.sortOrder);
-  if (params.exportType) query.set("export", params.exportType);
+  if (params.limit) {
+    query.set("limit", String(params.limit));
+  }
+
+  if (params.search) {
+    query.set("search", params.search);
+  }
+
+  if (params.customerId) {
+    query.set("customerId", params.customerId);
+  }
+
+  if (params.salesmanId) {
+    query.set("salesmanId", params.salesmanId);
+  }
+
+  if (params.status) {
+    query.set("status", params.status);
+  }
+
+  if (params.paymentStatus) {
+    query.set("paymentStatus", params.paymentStatus);
+  }
+
+  if (params.dateFrom) {
+    query.set("dateFrom", params.dateFrom);
+  }
+
+  if (params.dateTo) {
+    query.set("dateTo", params.dateTo);
+  }
+
+  if (params.sortBy) {
+    query.set("sortBy", params.sortBy);
+  }
+
+  if (params.sortOrder) {
+    query.set("sortOrder", params.sortOrder);
+  }
+
+  if (params.exportType) {
+    query.set("export", params.exportType);
+  }
 
   return query.toString();
 }
@@ -190,13 +268,13 @@ export default function SalesPageClient() {
   const [salesmen, setSalesmen] = useState<SalesmanOption[]>([]);
 
   const [loading, setLoading] = useState(false);
-  const [printingSaleId, setPrintingSaleId] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [salesmanId, setSalesmanId] = useState("");
   const [status, setStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+
   const [dateRange, setDateRange] = useState<
     [dayjs.Dayjs | null, dayjs.Dayjs | null] | null
   >(null);
@@ -208,6 +286,7 @@ export default function SalesPageClient() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   const [columnOpen, setColumnOpen] = useState(false);
+
   const [visibleColumns, setVisibleColumns] = useState<string[]>(
     defaultVisibleColumns,
   );
@@ -231,10 +310,16 @@ export default function SalesPageClient() {
         salesmenRes.json(),
       ]);
 
-      if (customersJson.success) setCustomers(customersJson.data || []);
-      if (salesmenJson.success) setSalesmen(salesmenJson.data || []);
+      if (customersJson.success) {
+        setCustomers(customersJson.data || []);
+      }
+
+      if (salesmenJson.success) {
+        setSalesmen(salesmenJson.data || []);
+      }
     } catch (error) {
       console.error(error);
+
       message.error("Gagal mengambil sales options");
     }
   }
@@ -299,73 +384,6 @@ export default function SalesPageClient() {
     }
   }
 
-  async function handlePrintInvoice(saleId: string) {
-    let blobUrl = "";
-    let iframe: HTMLIFrameElement | null = null;
-
-    try {
-      setPrintingSaleId(saleId);
-
-      const response = await fetch(`/api/sales/${saleId}/invoice-pdf`, {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        throw new Error("Gagal mengambil invoice PDF");
-      }
-
-      const blob = await response.blob();
-
-      blobUrl = URL.createObjectURL(blob);
-      iframe = document.createElement("iframe");
-
-      iframe.style.position = "fixed";
-      iframe.style.right = "0";
-      iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
-      iframe.style.border = "0";
-      iframe.src = blobUrl;
-
-      document.body.appendChild(iframe);
-
-      iframe.onload = () => {
-        window.setTimeout(() => {
-          iframe?.contentWindow?.focus();
-          iframe?.contentWindow?.print();
-
-          window.setTimeout(() => {
-            if (iframe && document.body.contains(iframe)) {
-              document.body.removeChild(iframe);
-            }
-
-            if (blobUrl) {
-              URL.revokeObjectURL(blobUrl);
-            }
-
-            setPrintingSaleId(null);
-          }, 1500);
-        }, 500);
-      };
-    } catch (error) {
-      console.error(error);
-
-      if (iframe && document.body.contains(iframe)) {
-        document.body.removeChild(iframe);
-      }
-
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl);
-      }
-
-      setPrintingSaleId(null);
-
-      message.error(
-        error instanceof Error ? error.message : "Gagal print invoice",
-      );
-    }
-  }
-
   function handleExportExcel() {
     const query = buildSalesQuery({
       search,
@@ -373,8 +391,11 @@ export default function SalesPageClient() {
       salesmanId,
       status,
       paymentStatus,
+
       dateFrom: dateRange?.[0] ? dateRange[0].format("YYYY-MM-DD") : "",
+
       dateTo: dateRange?.[1] ? dateRange[1].format("YYYY-MM-DD") : "",
+
       sortBy,
       sortOrder,
       exportType: "xlsx",
@@ -385,11 +406,13 @@ export default function SalesPageClient() {
 
   useEffect(() => {
     void fetchOptions();
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     void fetchSales();
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, limit, sortBy, sortOrder]);
 
@@ -403,8 +426,11 @@ export default function SalesPageClient() {
       salesmanId,
       status,
       paymentStatus,
+
       dateFrom: dateRange?.[0] ? dateRange[0].format("YYYY-MM-DD") : "",
+
       dateTo: dateRange?.[1] ? dateRange[1].format("YYYY-MM-DD") : "",
+
       sortBy,
       sortOrder,
     });
@@ -442,8 +468,11 @@ export default function SalesPageClient() {
       salesmanId,
       status,
       paymentStatus,
+
       dateFrom: dateRange?.[0] ? dateRange[0].format("YYYY-MM-DD") : "",
+
       dateTo: dateRange?.[1] ? dateRange[1].format("YYYY-MM-DD") : "",
+
       sortBy,
       sortOrder,
     });
@@ -457,6 +486,7 @@ export default function SalesPageClient() {
     sorter: SorterResult<SaleItem> | SorterResult<SaleItem>[],
   ) {
     const singleSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+
     const sorterKey = singleSorter?.field || singleSorter?.columnKey;
 
     setPage(pagination.current || 1);
@@ -464,7 +494,9 @@ export default function SalesPageClient() {
 
     if (sorterKey && singleSorter.order) {
       setSortBy(String(sorterKey));
+
       setSortOrder(singleSorter.order === "ascend" ? "asc" : "desc");
+
       return;
     }
 
@@ -478,19 +510,24 @@ export default function SalesPageClient() {
         title: (
           <div className="leading-tight">
             <div>Invoice</div>
+
             <div className="text-xs font-normal text-slate-400">Date / Due</div>
           </div>
         ),
+
         dataIndex: "invoiceNumber",
         key: "invoice",
         sorter: true,
+
         sortOrder:
           sortBy === "invoiceNumber"
             ? sortOrder === "asc"
               ? "ascend"
               : "descend"
             : null,
+
         width: 250,
+
         render: (value: string, record) => (
           <div>
             <div className="table-row-title font-semibold text-slate-800">
@@ -499,28 +536,35 @@ export default function SalesPageClient() {
 
             <div className="mt-0.5 text-xs text-slate-500">
               {formatDate(record.saleDate)}
+
               {record.dueDate ? ` • Due ${formatDate(record.dueDate)}` : ""}
             </div>
           </div>
         ),
       },
+
       {
         title: (
           <div className="leading-tight">
             <div>Customer</div>
+
             <div className="text-xs font-normal text-slate-400">Salesman</div>
           </div>
         ),
+
         key: "customer",
         columnKey: "customer",
         sorter: true,
+
         sortOrder:
           sortBy === "customer"
             ? sortOrder === "asc"
               ? "ascend"
               : "descend"
             : null,
+
         width: 260,
+
         render: (_, record) => (
           <div>
             <div className="font-medium text-slate-700">
@@ -533,26 +577,32 @@ export default function SalesPageClient() {
           </div>
         ),
       },
+
       {
         title: (
           <div className="leading-tight">
             <div>Amount</div>
+
             <div className="text-xs font-normal text-slate-400">
               Total / Paid / Remaining
             </div>
           </div>
         ),
+
         key: "amount",
         columnKey: "totalAmount",
         sorter: true,
+
         sortOrder:
           sortBy === "totalAmount"
             ? sortOrder === "asc"
               ? "ascend"
               : "descend"
             : null,
+
         width: 280,
         align: "right",
+
         render: (_, record) => {
           const percent = getPaymentPercent(record);
 
@@ -587,15 +637,19 @@ export default function SalesPageClient() {
           );
         },
       },
+
       {
         title: (
           <div className="leading-tight">
             <div>Status</div>
+
             <div className="text-xs font-normal text-slate-400">Payment</div>
           </div>
         ),
+
         key: "status",
         width: 170,
+
         render: (_, record) => (
           <Space size={4} wrap>
             {getStatusTag(record.status)}
@@ -603,17 +657,21 @@ export default function SalesPageClient() {
           </Space>
         ),
       },
+
       {
         title: (
           <div className="leading-tight">
             <div>Count</div>
+
             <div className="text-xs font-normal text-slate-400">
               Items / Pay
             </div>
           </div>
         ),
+
         key: "count",
         width: 130,
+
         render: (_, record) => (
           <div>
             <div className="font-medium text-slate-700">
@@ -626,23 +684,29 @@ export default function SalesPageClient() {
           </div>
         ),
       },
+
       {
         title: (
           <div className="leading-tight">
             <div>Created</div>
+
             <div className="text-xs font-normal text-slate-400">User</div>
           </div>
         ),
+
         key: "created",
         dataIndex: "createdAt",
         sorter: true,
+
         sortOrder:
           sortBy === "createdAt"
             ? sortOrder === "asc"
               ? "ascend"
               : "descend"
             : null,
+
         width: 220,
+
         render: (value: string, record) => (
           <div>
             <div className="font-medium text-slate-700">
@@ -655,12 +719,14 @@ export default function SalesPageClient() {
           </div>
         ),
       },
+
       {
         title: "Action",
         key: "action",
         width: 120,
         align: "center",
         fixed: "right",
+
         render: (_, record) => (
           <Space size={4} onClick={(event) => event.stopPropagation()}>
             <Tooltip title="Detail">
@@ -689,23 +755,20 @@ export default function SalesPageClient() {
             </Tooltip>
 
             <Tooltip title="Print Invoice">
-              <Button
-                type="link"
-                size="small"
-                icon={<PrinterOutlined />}
-                loading={printingSaleId === record.id}
-                disabled={record.status === "CANCELLED"}
-                className="dashboard-table-action-btn"
-                onClick={() => {
-                  void handlePrintInvoice(record.id);
-                }}
-              />
+              <span>
+                <PrintInvoiceButton
+                  saleId={record.id}
+                  disabled={record.status === "CANCELLED"}
+                  iconOnly
+                />
+              </span>
             </Tooltip>
           </Space>
         ),
       },
     ],
-    [printingSaleId, router, sortBy, sortOrder],
+
+    [router, sortBy, sortOrder],
   );
 
   const tableColumns = allColumns.filter((column) =>
@@ -783,9 +846,18 @@ export default function SalesPageClient() {
               value={status || undefined}
               onChange={(value) => setStatus(value || "")}
               options={[
-                { label: "Draft", value: "DRAFT" },
-                { label: "Posted", value: "POSTED" },
-                { label: "Cancelled", value: "CANCELLED" },
+                {
+                  label: "Draft",
+                  value: "DRAFT",
+                },
+                {
+                  label: "Posted",
+                  value: "POSTED",
+                },
+                {
+                  label: "Cancelled",
+                  value: "CANCELLED",
+                },
               ]}
             />
           </div>
@@ -802,9 +874,18 @@ export default function SalesPageClient() {
               value={paymentStatus || undefined}
               onChange={(value) => setPaymentStatus(value || "")}
               options={[
-                { label: "Unpaid", value: "UNPAID" },
-                { label: "Partial", value: "PARTIAL" },
-                { label: "Paid", value: "PAID" },
+                {
+                  label: "Unpaid",
+                  value: "UNPAID",
+                },
+                {
+                  label: "Partial",
+                  value: "PARTIAL",
+                },
+                {
+                  label: "Paid",
+                  value: "PAID",
+                },
               ]}
             />
           </div>
@@ -938,6 +1019,7 @@ export default function SalesPageClient() {
             total: meta.total,
             showSizeChanger: true,
             pageSizeOptions: [10, 25, 50, 100],
+
             showTotal: (total, range) =>
               `showing ${range[0]} to ${range[1]} of ${total} items`,
           }}
@@ -947,7 +1029,9 @@ export default function SalesPageClient() {
               router.push(`/dashboard/sales-invoices/${record.id}`);
             },
           })}
-          scroll={{ x: 1350 }}
+          scroll={{
+            x: 1350,
+          }}
         />
       </div>
     </div>

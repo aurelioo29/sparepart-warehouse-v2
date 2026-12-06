@@ -7,7 +7,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 
-type SaleInvoicePdfProps = {
+export type SaleInvoicePdfProps = {
   sale: {
     invoiceNumber: string;
     saleDate: Date | string;

@@ -196,7 +196,7 @@ export default async function SaleInvoicePage({ params }: InvoicePageProps) {
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-sm print:bg-white print:p-0">
       <div className="mx-auto max-w-5xl">
-        <InvoicePrintActions />
+        <InvoicePrintActions saleId={id} />
 
         <div className="invoice-paper bg-white p-8 shadow-sm print:shadow-none">
           <div className="mb-8 flex items-start justify-between border-b border-slate-200 pb-6">
