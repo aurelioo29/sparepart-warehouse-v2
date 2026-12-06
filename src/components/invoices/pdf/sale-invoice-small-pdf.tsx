@@ -68,7 +68,7 @@ function getDiscountText(item: SaleInvoicePdfProps["sale"]["items"][number]) {
   return discounts.join("+");
 }
 
-function truncateText(value: string | null | undefined, maxLength = 54) {
+function truncateText(value: string | null | undefined, maxLength = 48) {
   const cleanValue = value?.trim() || "-";
 
   if (cleanValue.length <= maxLength) {
@@ -89,10 +89,6 @@ function chunkArray<T>(items: T[], size: number) {
 }
 
 const styles = StyleSheet.create({
-  /**
-   * Margin kiri dinaikkan dari 12 menjadi 40.
-   * Sisi kanan tetap aman agar Sub Total tidak terpotong.
-   */
   page: {
     paddingTop: 12,
     paddingRight: 104,
@@ -104,6 +100,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
 
+  /**
+   * HEADER
+   */
   header: {
     minHeight: 28,
     flexDirection: "row",
@@ -137,6 +136,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
 
+  /**
+   * INFORMASI INVOICE
+   */
   invoiceInfoArea: {
     flexDirection: "row",
     minHeight: 42,
@@ -176,6 +178,9 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
   },
 
+  /**
+   * TABEL BARANG
+   */
   table: {
     width: "100%",
   },
@@ -243,6 +248,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
+  /**
+   * HALAMAN BERIKUTNYA
+   */
   continuationArea: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -255,8 +263,7 @@ const styles = StyleSheet.create({
   },
 
   /**
-   * Bagian bawah hanya berada di kanan.
-   * Tidak ada lagi area kiri dan informasi rekening.
+   * TOTAL DAN DITERIMA OLEH
    */
   bottomArea: {
     flexDirection: "row",
@@ -403,8 +410,10 @@ function InvoiceHeader({
 
 function ItemsTable({
   items,
+  startIndex,
 }: {
   items: SaleInvoicePdfProps["sale"]["items"];
+  startIndex: number;
 }) {
   const emptyRowCount = Math.max(ITEMS_PER_PAGE - items.length, 0);
 
@@ -415,7 +424,18 @@ function ItemsTable({
           style={[
             styles.tableHeader,
             {
-              width: "56%",
+              width: "5%",
+            },
+          ]}
+        >
+          No
+        </Text>
+
+        <Text
+          style={[
+            styles.tableHeader,
+            {
+              width: "51%",
             },
           ]}
         >
@@ -468,14 +488,26 @@ function ItemsTable({
         </Text>
       </View>
 
-      {items.map((item) => (
+      {items.map((item, index) => (
         <View key={item.id} style={styles.tableRow} wrap={false}>
+          <Text
+            style={[
+              styles.tableCell,
+              styles.textCenter,
+              {
+                width: "5%",
+              },
+            ]}
+          >
+            {startIndex + index + 1}
+          </Text>
+
           <Text
             style={[
               styles.tableCell,
               styles.productName,
               {
-                width: "56%",
+                width: "51%",
               },
             ]}
           >
@@ -541,7 +573,18 @@ function ItemsTable({
             style={[
               styles.tableCell,
               {
-                width: "56%",
+                width: "5%",
+              },
+            ]}
+          >
+            {" "}
+          </Text>
+
+          <Text
+            style={[
+              styles.tableCell,
+              {
+                width: "51%",
               },
             ]}
           >
@@ -645,6 +688,7 @@ export default function SaleInvoiceSmallPdf({ sale }: SaleInvoicePdfProps) {
     <Document>
       {itemPages.map((items, pageIndex) => {
         const pageNumber = pageIndex + 1;
+        const startIndex = pageIndex * ITEMS_PER_PAGE;
 
         const isLastPage = pageIndex === totalPages - 1;
 
@@ -661,7 +705,7 @@ export default function SaleInvoiceSmallPdf({ sale }: SaleInvoicePdfProps) {
               totalPages={totalPages}
             />
 
-            <ItemsTable items={items} />
+            <ItemsTable items={items} startIndex={startIndex} />
 
             <InvoiceBottom sale={sale} isLastPage={isLastPage} />
           </Page>
