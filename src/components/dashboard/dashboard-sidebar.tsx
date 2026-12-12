@@ -25,22 +25,29 @@ type MenuItem = MenuItems[number];
 
 function createLinkedMenuItems(items: MenuItems): MenuItems {
   return items.map((item): MenuItem => {
+    // Preserve null items and dividers.
     if (!item || item.type === "divider") {
       return item;
     }
 
-    if ("children" in item && item.children) {
+    // Handle menu groups separately.
+    if (item.type === "group") {
       return {
         ...item,
-        ...(item.type !== "group"
-          ? {
-              popupClassName: "dashboard-sidebar-popup",
-            }
-          : {}),
-        children: createLinkedMenuItems(item.children),
-      } as MenuItem;
+        children: createLinkedMenuItems(item.children ?? []),
+      };
     }
 
+    // Handle expandable submenus.
+    if ("children" in item) {
+      return {
+        ...item,
+        popupClassName: "dashboard-sidebar-popup",
+        children: createLinkedMenuItems(item.children ?? []),
+      };
+    }
+
+    // Only process regular menu items.
     if (!("label" in item)) {
       return item;
     }
@@ -51,18 +58,22 @@ function createLinkedMenuItems(items: MenuItems): MenuItems {
       return item;
     }
 
+    // Prevent duplicate Link wrappers.
     if (isValidElement(item.label) && item.label.type === Link) {
       return item;
     }
 
+    const itemTitle = typeof item.label === "string" ? item.label : undefined;
+
     return {
       ...item,
-      title: typeof item.label === "string" ? item.label : undefined,
+      type: "item",
+      title: itemTitle,
       label: (
         <Link
           href={route}
           prefetch={false}
-          className="dashboard-menu-link !text-inherit !no-underline"
+          className="dashboard-menu-link block !text-inherit !no-underline"
         >
           {item.label}
         </Link>
@@ -82,10 +93,17 @@ export default function DashboardSidebar({
     token: { colorBgContainer },
   } = theme.useToken();
 
+  /**
+   * Expanded sidebar submenu state.
+   * Multiple submenus can remain open simultaneously.
+   */
   const [openKeys, setOpenKeys] = useState<string[]>(() =>
     getDefaultOpenKeys(pathname, permissions),
   );
 
+  /**
+   * Separate state for collapsed sidebar hover popups.
+   */
   const [collapsedOpenKeys, setCollapsedOpenKeys] = useState<string[]>([]);
 
   const menuItems = useMemo(
@@ -100,8 +118,8 @@ export default function DashboardSidebar({
   );
 
   /**
-   * Open the active page's parent menu without
-   * closing previously expanded submenus.
+   * Automatically open the active page's parent menu
+   * without closing previously opened submenus.
    */
   useEffect(() => {
     const activeParentKeys: string[] = JSON.parse(activeParentKeysSignature);
@@ -111,22 +129,18 @@ export default function DashboardSidebar({
         new Set([...previousKeys, ...activeParentKeys]),
       );
 
-      if (
+      const isUnchanged =
         nextKeys.length === previousKeys.length &&
-        nextKeys.every((key, index) => key === previousKeys[index])
-      ) {
-        return previousKeys;
-      }
+        nextKeys.every((key, index) => key === previousKeys[index]);
 
-      return nextKeys;
+      return isUnchanged ? previousKeys : nextKeys;
     });
 
     setCollapsedOpenKeys([]);
   }, [pathname, activeParentKeysSignature]);
 
   /**
-   * Keep expanded submenu state separate
-   * from collapsed popup state.
+   * Keep expanded and collapsed menu states separate.
    */
   function handleOpenChange(keys: string[]) {
     if (collapsed) {
@@ -137,11 +151,17 @@ export default function DashboardSidebar({
     setOpenKeys(keys);
   }
 
+  /**
+   * Preserve expanded submenus when toggling the sidebar.
+   */
   function handleToggleCollapsed() {
     setCollapsedOpenKeys([]);
     onToggleCollapsed();
   }
 
+  /**
+   * Close collapsed popup after selecting a menu item.
+   */
   function handleMenuClick() {
     if (collapsed) {
       setCollapsedOpenKeys([]);
