@@ -80,6 +80,8 @@ export default function DashboardSidebar({
     getDefaultOpenKeys(pathname, permissions),
   );
 
+  const [collapsedOpenKeys, setCollapsedOpenKeys] = useState<string[]>([]);
+
   const menuItems = useMemo(
     () => createLinkedMenuItems(getDashboardMenuItems(permissions) ?? []),
     [permissions],
@@ -87,18 +89,51 @@ export default function DashboardSidebar({
 
   const selectedKey = getSelectedMenuKey(pathname, permissions);
 
+  const activeParentKeysSignature = JSON.stringify(
+    getDefaultOpenKeys(pathname, permissions),
+  );
+
+  /**
+   * Automatically open the parent menu of the active page
+   * without closing previously opened submenus.
+   */
   useEffect(() => {
-    const activeParentKeys = getDefaultOpenKeys(pathname, permissions);
+    const activeParentKeys: string[] = JSON.parse(activeParentKeysSignature);
 
-    if (activeParentKeys.length > 0) {
-      setOpenKeys(activeParentKeys);
-    }
-  }, [pathname, permissions]);
+    setOpenKeys((previousKeys) => {
+      const nextKeys = Array.from(
+        new Set([...previousKeys, ...activeParentKeys]),
+      );
 
+      if (
+        nextKeys.length === previousKeys.length &&
+        nextKeys.every((key, index) => key === previousKeys[index])
+      ) {
+        return previousKeys;
+      }
+
+      return nextKeys;
+    });
+
+    setCollapsedOpenKeys([]);
+  }, [pathname, activeParentKeysSignature]);
+
+  /**
+   * Allow multiple submenus to remain open.
+   * Keep collapsed popup state separate from expanded sidebar state.
+   */
   function handleOpenChange(keys: string[]) {
-    const latestOpenKey = keys.find((key) => !openKeys.includes(key));
+    if (collapsed) {
+      setCollapsedOpenKeys(keys);
+      return;
+    }
 
-    setOpenKeys(latestOpenKey ? [latestOpenKey] : []);
+    setOpenKeys(keys);
+  }
+
+  function handleToggleCollapsed() {
+    setCollapsedOpenKeys([]);
+    onToggleCollapsed();
   }
 
   const siderClassName = [
@@ -136,7 +171,7 @@ export default function DashboardSidebar({
           theme="light"
           inlineCollapsed={collapsed}
           selectedKeys={selectedKey ? [selectedKey] : []}
-          openKeys={collapsed ? undefined : openKeys}
+          openKeys={collapsed ? collapsedOpenKeys : openKeys}
           onOpenChange={handleOpenChange}
           items={menuItems}
           className="!border-none"
@@ -151,7 +186,7 @@ export default function DashboardSidebar({
           type="text"
           aria-label={collapsed ? "Buka sidebar" : "Tutup sidebar"}
           title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
-          onClick={onToggleCollapsed}
+          onClick={handleToggleCollapsed}
           icon={collapsed ? <RightOutlined /> : <LeftOutlined />}
           className="!flex !h-12 !w-full !items-center !justify-center !rounded-none !border-none !bg-transparent !text-white hover:!bg-white/10"
         />
