@@ -584,3 +584,154 @@ textarea.ant-input {
 .clickable-table-row .ant-table-tbody > tr:hover .table-row-title {
   color: #2563eb !important;
 }
+
+/* ========================================
+   Dashboard Sidebar
+   ======================================== */
+
+.dashboard-sidebar-menu {
+  border-inline-end: none !important;
+  background: transparent !important;
+}
+
+.dashboard-menu-link {
+  display: block;
+  width: 100%;
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+/* ========================================
+   Collapsed Sidebar
+   Only hide labels inside the main sidebar
+   ======================================== */
+
+.dashboard-sidebar-collapsed
+  .dashboard-sidebar-menu.ant-menu-inline-collapsed
+  > .ant-menu-item
+  > .ant-menu-title-content,
+.dashboard-sidebar-collapsed
+  .dashboard-sidebar-menu.ant-menu-inline-collapsed
+  > .ant-menu-submenu
+  > .ant-menu-submenu-title
+  > .ant-menu-title-content {
+  display: inline-block !important;
+  width: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Collapsed sidebar icons */
+
+.dashboard-sidebar-collapsed .dashboard-sidebar-menu > .ant-menu-item .anticon,
+.dashboard-sidebar-collapsed
+  .dashboard-sidebar-menu
+  > .ant-menu-submenu
+  > .ant-menu-submenu-title
+  .anticon {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Active menu icons */
+
+.dashboard-sidebar-collapsed
+  .dashboard-sidebar-menu
+  .ant-menu-item-selected
+  .anticon {
+  color: #ffffff !important;
+}
+
+/* ========================================
+   Collapsed Sidebar Popup
+   ======================================== */
+
+.dashboard-sidebar-popup {
+  min-width: 220px !important;
+  z-index: 1050 !important;
+}
+
+.dashboard-sidebar-popup .ant-menu {
+  min-width: 220px !important;
+  width: max-content !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 4px !important;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.08),
+    0 10px 20px -5px rgb(0 0 0 / 0.12) !important;
+}
+
+/* Popup menu items */
+
+.dashboard-sidebar-popup .ant-menu-item,
+.dashboard-sidebar-popup .ant-menu-submenu-title {
+  display: flex !important;
+  align-items: center !important;
+  width: calc(100% - 8px) !important;
+  height: 38px !important;
+  margin: 4px !important;
+  padding-inline: 12px !important;
+  border-radius: 6px !important;
+  color: #334155 !important;
+  line-height: 38px !important;
+  overflow: visible !important;
+}
+
+/* Restore hidden submenu labels */
+
+.dashboard-sidebar-popup .ant-menu-title-content,
+.dashboard-sidebar-popup .ant-menu-item > span:not(.anticon),
+.dashboard-sidebar-popup .ant-menu-submenu-title > span:not(.anticon) {
+  display: inline-block !important;
+  width: auto !important;
+  max-width: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  overflow: visible !important;
+  font-size: 13px !important;
+  white-space: nowrap !important;
+  color: inherit !important;
+}
+
+/* Restore popup menu links */
+
+.dashboard-sidebar-popup .dashboard-menu-link,
+.dashboard-sidebar-popup .ant-menu-title-content a {
+  display: block !important;
+  width: auto !important;
+  max-width: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-size: 13px !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+}
+
+/* Popup icons */
+
+.dashboard-sidebar-popup .anticon,
+.dashboard-sidebar-popup .ant-menu-item-icon {
+  flex-shrink: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: inherit !important;
+  font-size: 14px !important;
+}
+
+/* Hover state */
+
+.dashboard-sidebar-popup .ant-menu-item:not(.ant-menu-item-selected):hover,
+.dashboard-sidebar-popup .ant-menu-submenu-title:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Selected state */
+
+.dashboard-sidebar-popup .ant-menu-item-selected {
+  background: #eaf2ff !important;
+  color: #1677ff !important;
+}

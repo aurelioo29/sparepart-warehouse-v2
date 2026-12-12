@@ -32,6 +32,11 @@ function createLinkedMenuItems(items: MenuItems): MenuItems {
     if ("children" in item && item.children) {
       return {
         ...item,
+        ...(item.type !== "group"
+          ? {
+              popupClassName: "dashboard-sidebar-popup",
+            }
+          : {}),
         children: createLinkedMenuItems(item.children),
       } as MenuItem;
     }
@@ -52,11 +57,12 @@ function createLinkedMenuItems(items: MenuItems): MenuItems {
 
     return {
       ...item,
+      title: typeof item.label === "string" ? item.label : undefined,
       label: (
         <Link
           href={route}
           prefetch={false}
-          className="block !text-inherit !no-underline"
+          className="dashboard-menu-link !text-inherit !no-underline"
         >
           {item.label}
         </Link>
@@ -94,8 +100,8 @@ export default function DashboardSidebar({
   );
 
   /**
-   * Automatically open the parent menu of the active page
-   * without closing previously opened submenus.
+   * Open the active page's parent menu without
+   * closing previously expanded submenus.
    */
   useEffect(() => {
     const activeParentKeys: string[] = JSON.parse(activeParentKeysSignature);
@@ -119,8 +125,8 @@ export default function DashboardSidebar({
   }, [pathname, activeParentKeysSignature]);
 
   /**
-   * Allow multiple submenus to remain open.
-   * Keep collapsed popup state separate from expanded sidebar state.
+   * Keep expanded submenu state separate
+   * from collapsed popup state.
    */
   function handleOpenChange(keys: string[]) {
     if (collapsed) {
@@ -136,11 +142,18 @@ export default function DashboardSidebar({
     onToggleCollapsed();
   }
 
+  function handleMenuClick() {
+    if (collapsed) {
+      setCollapsedOpenKeys([]);
+    }
+  }
+
   const siderClassName = [
     "!relative",
     "!z-50",
     "!border-r",
     "!border-slate-200",
+    "dashboard-sidebar",
     collapsed ? "dashboard-sidebar-collapsed" : "",
   ]
     .filter(Boolean)
@@ -168,13 +181,17 @@ export default function DashboardSidebar({
       <div className={menuContainerClassName}>
         <Menu
           mode="inline"
-          theme="light"
+          theme={collapsed ? "dark" : "light"}
           inlineCollapsed={collapsed}
+          triggerSubMenuAction="hover"
+          subMenuOpenDelay={0.05}
+          subMenuCloseDelay={0.15}
           selectedKeys={selectedKey ? [selectedKey] : []}
           openKeys={collapsed ? collapsedOpenKeys : openKeys}
           onOpenChange={handleOpenChange}
+          onClick={handleMenuClick}
           items={menuItems}
-          className="!border-none"
+          className="dashboard-sidebar-menu !border-none"
           style={{
             background: "transparent",
           }}
