@@ -209,25 +209,25 @@ export const dashboardMenuItems: DashboardMenuItem[] = [
   // KNG
   // ============================================================
 
-  {
-    key: "kng",
-    icon: <FileTextOutlined />,
-    label: "KNG",
-    children: [
-      {
-        key: "/dashboard/kng-products",
-        icon: <ShopOutlined />,
-        label: "Master Products",
-        permission: "kng-products.view",
-      },
-      {
-        key: "/dashboard/kng-orders",
-        icon: <UnorderedListOutlined />,
-        label: "Orders",
-        permission: "kng-orders.view",
-      },
-    ],
-  },
+  // {
+  //   key: "kng",
+  //   icon: <FileTextOutlined />,
+  //   label: "KNG",
+  //   children: [
+  //     {
+  //       key: "/dashboard/kng-products",
+  //       icon: <ShopOutlined />,
+  //       label: "Master Products",
+  //       permission: "kng-products.view",
+  //     },
+  //     {
+  //       key: "/dashboard/kng-orders",
+  //       icon: <UnorderedListOutlined />,
+  //       label: "Orders",
+  //       permission: "kng-orders.view",
+  //     },
+  //   ],
+  // },
 
   // ============================================================
   // SALES
